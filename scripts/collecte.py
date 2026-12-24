@@ -201,6 +201,12 @@ def alleger(releves):
 def main():
     mdp = unicodedata.normalize("NFC", os.environ.get("PANEL_PASSWORD", "")).strip()
     if not mdp:
+        with open(os.path.join(RACINE, "config.json"), encoding="utf-8") as f:
+            try:
+                r = roblox_public(json.load(f))
+                print("Essai des chiffres publics Roblox : ok,", len([1 for x in r.values() if x is not None]), "chiffres sur 6")
+            except Exception as err:
+                print("Essai des chiffres publics Roblox : erreur", type(err).__name__, getattr(err, "code", ""))
         print("Pas encore de mot de passe : ajoute le secret PANEL_PASSWORD (Settings > Secrets and variables > Actions).")
         return
     if len(mdp) < 12:
