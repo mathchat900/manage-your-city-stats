@@ -1,0 +1,54 @@
+name: Statistiques
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      tiktok_abonnes:
+        description: "TikTok : nombre d'abonnés"
+        required: false
+      tiktok_vues:
+        description: "TikTok : total des vues"
+        required: false
+      tiktok_jaime:
+        description: "TikTok : total des j'aime"
+        required: false
+      tiktok_videos:
+        description: "TikTok : nombre de vidéos"
+        required: false
+      code_tiktok:
+        description: "Code de connexion TikTok (seulement pour le mode automatique)"
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stats
+
+jobs:
+  collecte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet "cryptography>=43,<47"
+      - name: Relever les chiffres
+        env:
+          PANEL_PASSWORD: ${{ secrets.PANEL_PASSWORD }}
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+        run: python scripts/collecte.py
+      - name: Enregistrer
+        run: |
+          git config user.name "panel-stats"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet && exit 0
+          git commit -qm "Mise à jour des statistiques"
+          git pull -q --rebase && git push -q
